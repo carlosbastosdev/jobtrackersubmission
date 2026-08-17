@@ -1,0 +1,31 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/Api/">
+    <Project Path="src/Api/JobTracker.Api.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/" />
+  <Folder Name="/src/Modules/Billing/">
+    <Project Path="src/Modules/Billing/JobTracker.Modules.Billing.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Jobs/" />
+  <Folder Name="/src/Modules/Jobs/Application/">
+    <Project Path="src/Modules/Jobs/Application/JobTracker.Modules.Jobs.Application.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Jobs/Domain/">
+    <Project Path="src/Modules/Jobs/Domain/JobTracker.Modules.Jobs.Domain.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Jobs/Infrastructure/">
+    <Project Path="src/Modules/Jobs/Infrastructure/JobTracker.Modules.Jobs.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Jobs/IntegrationEvents/">
+    <Project Path="src/Modules/Jobs/IntegrationEvents/JobTracker.Modules.Jobs.IntegrationEvents.csproj" />
+  </Folder>
+  <Folder Name="/src/SharedKernel/">
+    <Project Path="src/SharedKernel/JobTracker.SharedKernel.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/JobTracker.ArchitectureTests/JobTracker.ArchitectureTests.csproj" />
+    <Project Path="tests/JobTracker.Modules.Jobs.Application.Tests/JobTracker.Modules.Jobs.Application.Tests.csproj" />
+    <Project Path="tests/JobTracker.Modules.Jobs.Domain.Tests/JobTracker.Modules.Jobs.Domain.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,85 @@
+name: CI
+
+# lint/test/build both projects on
+# every push and PR. This is also where the .NET backend gets its first
+# real `dotnet restore`/`build`/`test` — the sandbox this repo was authored
+# in had NuGet (api.nuget.org and mirrors) network-blocked, so most of the
+# backend was written and reviewed carefully but never locally compiled;
+# GitHub-hosted runners have unrestricted NuGet access, so this workflow is
+# the actual verification step for everything beyond SharedKernel /
+# Jobs.Domain / Jobs.IntegrationEvents. See root README, "Sandbox
+# constraints" and "Verification status" for the exact project-by-project
+# breakdown.
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  frontend-ci:
+    name: Frontend (Next.js)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type-check
+        run: npm run typecheck
+
+      - name: Unit tests (Vitest)
+        run: npm test
+
+      - name: Build (Next.js production build)
+        run: npm run build
+
+  backend-ci:
+    name: Backend (.NET modular monolith)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore
+        run: dotnet restore JobTracker.slnx
+
+      - name: Build (Release, warnings as errors off — see .editorconfig/csproj)
+        run: dotnet build JobTracker.slnx --configuration Release --no-restore
+
+      - name: Architecture tests (NetArchTest layer-dependency rules)
+        run: dotnet test tests/JobTracker.ArchitectureTests/JobTracker.ArchitectureTests.csproj --no-build --configuration Release
+
+      - name: Domain unit tests
+        run: dotnet test tests/JobTracker.Modules.Jobs.Domain.Tests/JobTracker.Modules.Jobs.Domain.Tests.csproj --no-build --configuration Release
+
+      - name: Application unit tests
+        run: dotnet test tests/JobTracker.Modules.Jobs.Application.Tests/JobTracker.Modules.Jobs.Application.Tests.csproj --no-build --configuration Release
+
+  docker-compose-config:
+    name: Validate docker-compose.yml
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: docker compose config (syntax + interpolation check only)
+        run: docker compose config --quiet

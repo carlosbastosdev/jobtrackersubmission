@@ -1,0 +1,70 @@
+# Bonus: one-command local stack (Postgres + .NET API + Next.js frontend).
+#
+# Usage:
+#   docker compose up --build
+#   Frontend:          http://localhost:3000
+#   API:               http://localhost:5080
+#   Hangfire dashboard: http://localhost:5080/hangfire
+#
+# NOT verified end-to-end in the sandbox this repo was built in (no NuGet
+# access there to build the `api` image — see root README "Sandbox
+# constraints"). `docker compose config` was used to validate syntax; the
+# `api` image build itself is exercised by GitHub Actions CI instead.
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: jobtracker
+      POSTGRES_USER: jobtracker
+      POSTGRES_PASSWORD: jobtracker
+    ports:
+      - "5432:5432"
+    volumes:
+      - jobtracker-pgdata:/var/lib/postgresql/data
+      # Applied once, on first container init only (Postgres image
+      # convention: /docker-entrypoint-initdb.d runs exactly once, against
+      # an empty data directory). There is no EF Core Migrations project
+      # in this repo (see backend/database/README.md) — schema is managed
+      # as plain versioned SQL under backend/database/migrations/.
+      - ./backend/database/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jobtracker -d jobtracker"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # Development so JobsDbSeeder runs and the Hangfire dashboard /
+      # OpenAPI doc are exposed for local exploration (Program.cs gates
+      # both behind `IsDevelopment()`) — see README for the prod trade-off.
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__JobTracker: "Host=postgres;Port=5432;Database=jobtracker;Username=jobtracker;Password=jobtracker"
+      Cors__AllowedOrigins__0: "http://localhost:3000"
+    ports:
+      - "5080:8080"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      # Server-side only — see frontend/Dockerfile. Container-to-container
+      # calls use the compose service name, not localhost.
+      BACKEND_URL: "http://api:8080"
+    ports:
+      - "3000:3000"
+
+volumes:
+  jobtracker-pgdata:
